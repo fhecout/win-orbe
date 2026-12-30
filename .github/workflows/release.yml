@@ -1,0 +1,56 @@
+name: Compilar e publicar
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compilar
+        shell: bash
+        # Numa tag, a versão do app vem dela (v0.2.0 vira 0.2.0).
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then V="-p:Version=${GITHUB_REF_NAME#v}"; fi
+          dotnet build src/WinOrbe.csproj -c Release $V
+      - name: Atualizar o programa que vai junto no repositório
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        # O Instalar.cmd usa app/WinOrbe.exe. Aqui ele fica sempre igual ao código. Este commit não dispara outra compilação.
+        run: |
+          cp src/bin/Release/net48/WinOrbe.exe src/bin/Release/net48/WinOrbe.exe.config app/
+          git add app
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Programa recompilado"
+            git push
+          fi
+      - name: Montar a pasta
+        shell: bash
+        run: |
+          mkdir -p "pacote/Win Orbe/app"
+          cp src/bin/Release/net48/WinOrbe.exe src/bin/Release/net48/WinOrbe.exe.config "pacote/Win Orbe/app/"
+          cp -r scripts docs assets Instalar.cmd Desinstalar.cmd README.md LICENSE LICENSES.md "pacote/Win Orbe/"
+      - name: Compactar
+        run: Compress-Archive -Path "pacote/Win Orbe" -DestinationPath Win-Orbe.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Win-Orbe
+          path: pacote
+      - name: Publicar no GitHub Releases
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && gh release upload "$GITHUB_REF_NAME" Win-Orbe.zip --clobber \
+            || gh release create "$GITHUB_REF_NAME" Win-Orbe.zip --title "Win Orbe $GITHUB_REF_NAME" --generate-notes --verify-tag
