@@ -5,7 +5,7 @@
     <AssemblyName>WinOrbe</AssemblyName>
     <RootNamespace>WinOrbe</RootNamespace>
     <LangVersion>12</LangVersion>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Product>Win Orbe</Product>
     <AssemblyTitle>Win Orbe</AssemblyTitle>
     <Description>O Orbe no topo da tela do seu Windows</Description>
@@ -43,5 +43,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\assets\orbe.ico" LogicalName="orbe.ico" />
+    <EmbeddedResource Include="..\scripts\*" LogicalName="instalar/scripts/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="App.config" LogicalName="instalar/WinOrbe.exe.config" />
   </ItemGroup>
 </Project>

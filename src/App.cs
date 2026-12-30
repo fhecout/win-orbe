@@ -17,6 +17,7 @@ sealed class App : Application {
     static int Main(string[] args) {
         if (args.Length == 2 && args[0] == "--rede") { try { return NetMeter.Run(args[1]); } catch (Exception e) { Log.Error("medidor de rede", e); return 1; } }
         AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("erro geral: " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (s, e) => { Log.Error("tarefa", e.Exception); e.SetObserved(); };
+        if (Installer.Wanted) return Installer.Run();
         single = new Mutex(true, "WinOrbe-" + Environment.UserName, out bool first); var text = args.FirstOrDefault(a => a.StartsWith("winorbe:", StringComparison.OrdinalIgnoreCase)) ?? "abrir";
         if (!first) { Tell(text); return 0; }
         // TLS 1.2 no Windows 7 e 8.1.
@@ -30,7 +31,7 @@ sealed class App : Application {
         hidden = new HwndSource(new HwndSourceParameters("WinOrbe.Mensagens") { Width = 0, Height = 0, WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80 }); hidden.AddHook(Hook);
         Manager.Start(); tray = new TrayIcon(); Hotkeys.Start(hidden.Handle); Agents.Start(); Scheme();
         // O resto entra depois que a ilha já está na tela.
-        Ui.After(0.4, () => { foreach (var a in new Action[] { Apps.Scan, Music.Start, Calendar.Start, Usage.Start, Wellbeing.Start, Pulls.Start, Updates.Start, downloads.Start, () => Copied.Start(hidden.Handle) }) try { a(); } catch (Exception e) { Log.Error("início", e); } });
+        Ui.After(0.4, () => { foreach (var a in new Action[] { Apps.Scan, Music.Start, Calendar.Start, Usage.Start, Wellbeing.Start, Pulls.Start, Updates.Start, downloads.Start, () => Installer.Register(false), () => Copied.Start(hidden.Handle) }) try { a(); } catch (Exception e) { Log.Error("início", e); } });
         Ui.Every(2, () => { Manager.Tick(); Orbe.Tick(); System.Tick(); Audio.Tick(); tray.Tick(); }); SystemEvents.PowerModeChanged += (s, e) => { if (e.Mode == PowerModes.Resume) Ui.Post(() => { Timer.Schedule(); Calendar.Reload(); }); };
         var link = args.FirstOrDefault(a => a.StartsWith("winorbe:", StringComparison.OrdinalIgnoreCase)); if (link != null) Command(link); if (!Settings.Raw("welcomed", false)) Ui.After(2.6, ShowWelcome); Ui.After(8, Trim);
     }

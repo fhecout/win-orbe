@@ -41,7 +41,9 @@ jobs:
           cp src/bin/Release/net48/WinOrbe.exe src/bin/Release/net48/WinOrbe.exe.config "pacote/Win Orbe/app/"
           cp -r scripts docs assets Instalar.cmd Desinstalar.cmd README.md LICENSE LICENSES.md "pacote/Win Orbe/"
       - name: Compactar
-        run: Compress-Archive -Path "pacote/Win Orbe" -DestinationPath Win-Orbe.zip
+        run: |
+          Compress-Archive -Path "pacote/Win Orbe" -DestinationPath Win-Orbe.zip
+          Copy-Item src/bin/Release/net48/WinOrbe.exe Win-Orbe-Instalar.exe
       - uses: actions/upload-artifact@v4
         with:
           name: Win-Orbe
@@ -52,5 +54,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && gh release upload "$GITHUB_REF_NAME" Win-Orbe.zip --clobber \
-            || gh release create "$GITHUB_REF_NAME" Win-Orbe.zip --title "Win Orbe $GITHUB_REF_NAME" --generate-notes --verify-tag
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && gh release upload "$GITHUB_REF_NAME" Win-Orbe-Instalar.exe Win-Orbe.zip --clobber \
+            || gh release create "$GITHUB_REF_NAME" Win-Orbe-Instalar.exe Win-Orbe.zip --title "Win Orbe $GITHUB_REF_NAME" --generate-notes --verify-tag
